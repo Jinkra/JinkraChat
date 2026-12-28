@@ -1,0 +1,7 @@
+# 改完要重启子服才生效
+
+# 有 TrChat 的服：哪些频道互通（TrChat 的 channels 文件夹里的文件名）。私聊 Private、管理频道 Staff 千万别写进来
+channels: [Normal]
+
+# 私聊指令。对方在别的服时由代理送过去
+private-commands: [tell, msg, message, talk, m, whisper, w]

@@ -1,0 +1,7 @@
+name: JinkraChat
+version: 1.0.0
+main: cn.jinkra.chat.JinkraChat
+api-version: '1.20'
+author: Jinkra
+description: 所有子服公屏互通，名字旁边显示头像
+softdepend: [TrChat, ViaVersion]

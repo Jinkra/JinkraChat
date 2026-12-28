@@ -1,0 +1,1 @@
+{"id":"jinkra-chat","name":"JinkraChat","version":"1.0.0","description":"Shares public chat between all servers","authors":["Jinkra"],"dependencies":[{"id":"luckperms","optional":true}],"main":"cn.jinkra.chat.JinkraChatProxy"}
