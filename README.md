@@ -22,10 +22,12 @@
 | --- | --- | --- |
 | 子服 `plugins/JinkraChat/config.yml` | 哪些 TrChat 频道互通，哪些是私聊指令 | 重启子服 |
 | 代理 `plugins/jinkra-chat/names.txt` | 聊天最前面的子服名字 | 立即 |
+| 代理 `plugins/jinkra-chat/replace.txt` | 没装 TrChat 的子服，聊天和跨服私聊里符合正则的部分换成指定的文字 | 立即 |
 
 - 只转发 `channels` 里写的频道，**私聊和管理频道不要写进去**。
 - TrChat 的 `Normal.yml` 里不要开 `Proxy: true`，否则会显示两遍。
 - 想在 TrChat 里显示头像，在 `Normal.yml` 的格式里加一段 `head: { head: '%player_uuid%' }`。没装本插件时不要加，旧客户端认不出。
+- `replace.txt` 一行一条，格式是 `MiniMessage 文字=正则`，比如 `<light_purple>:)=(?i)\bsmile\b`。写错的那一行会跳过，不影响聊天。装了 TrChat 的子服，公屏的替换写在 TrChat 自己的 `function.yml` 里。
 - 消息里的 `✱` 会显示成珊瑚红，这是给 [JinkraFilter](https://github.com/Jinkra/JinkraFilter) 打码用的。
 
 ## 安装

@@ -17,7 +17,11 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -39,6 +43,14 @@ public final class JinkraChatProxy {
         iwmc=<b><gradient:#FF8AD8:#8B5CFF>[IWMC]
         """;
     private final Path names = Path.of("plugins", "jinkra-chat", "names.txt").toAbsolutePath();
+    private static final String REPLACE = """
+        # 没有 TrChat 的子服，聊天里符合正则的部分换成指定的文字，私聊也换。格式：MiniMessage 文字=正则，一行一条，改完立即生效。有 TrChat 的子服写在它的 function.yml
+        # <light_purple>:)=(?i)\\bsmile\\b
+        """;
+    private record Rule(Pattern find, Component to) { }
+    private final Path replace = names.resolveSibling("replace.txt");
+    private volatile FileTime read;
+    private volatile List<Rule> rules = List.of();
     private final ProxyServer proxy;
     private final Logger log;
 
@@ -99,8 +111,28 @@ public final class JinkraChatProxy {
     }
 
     /** 说的话。JinkraFilter 打码用的 ✱ 换个颜色，和 TrChat 的 function.yml 里 censor 那一段一样 */
-    private static Component body(String message) {
-        return Component.text(message, NamedTextColor.WHITE).replaceText(b -> b.matchLiteral("✱").replacement(Component.text("✱", TextColor.color(0xFF7A8C))));
+    private Component body(String message) {
+        Component c = Component.text(message, NamedTextColor.WHITE);
+        for (Rule r : rules()) c = c.replaceText(b -> b.match(r.find).replacement(r.to));
+        return c.replaceText(b -> b.matchLiteral("✱").replacement(Component.text("✱", TextColor.color(0xFF7A8C))));
+    }
+
+    /** replace.txt 里的规则，文件改过才重新读；写错的那一行跳过，不影响聊天 */
+    private List<Rule> rules() {
+        try {
+            if (!Files.exists(replace)) { Files.createDirectories(replace.getParent()); Files.writeString(replace, REPLACE); }
+            FileTime now = Files.getLastModifiedTime(replace);
+            if (now.equals(read)) return rules;
+            List<Rule> all = new ArrayList<>();
+            for (String l : Files.readAllLines(replace)) {
+                int i = l.indexOf('=');
+                if (l.startsWith("#") || i < 1) continue;
+                try { all.add(new Rule(Pattern.compile(l.substring(i + 1)), MiniMessage.miniMessage().deserialize(l.substring(0, i)))); }
+                catch (RuntimeException x) { log.warn("replace.txt 有一行写错了，已跳过：{}", x.getMessage()); }
+            }
+            rules = all; read = now;
+        } catch (IOException x) { log.warn("读不到 replace.txt：{}", x.toString()); }
+        return rules;
     }
 
     private static JsonElement tree(Component c) { return GsonComponentSerializer.gson().serializeToTree(c); }
@@ -112,7 +144,7 @@ public final class JinkraChatProxy {
         if (to != from) to.sendMessage(whisper(from.getUsername(), "你", from.getUsername(), message));
     }
 
-    private static Component whisper(String a, String b, String reply, String message) {
+    private Component whisper(String a, String b, String reply, String message) {
         return Component.text("[", NamedTextColor.DARK_GRAY).append(Component.text(a, NamedTextColor.GREEN)).append(Component.text(" ➦ ", NamedTextColor.GRAY)).append(Component.text(b, NamedTextColor.GREEN))
             .append(Component.text("] ")).append(body(message)).clickEvent(ClickEvent.suggestCommand("/tell " + reply + " ")).hoverEvent(HoverEvent.showText(Component.text("点击回复", NamedTextColor.YELLOW)));
     }
